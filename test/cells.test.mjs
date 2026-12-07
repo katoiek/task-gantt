@@ -1,5 +1,5 @@
 // テーブルのセル操作（TSV・日付・ステータス・タグ・進捗・フィル）の検証 / Tests for the table's cell operations (TSV, dates, status, tags, progress, fill)
-import { toTsv, parseTsv, parseDateTimeText, statusIdFromText, tagsFromText, progressFromText, fillSourceIndex, summarizeCells, csvField, toCsv } from "./cells.mjs";
+import { toTsv, parseTsv, parseDateTimeText, statusIdFromText, tagsFromText, progressFromText, fillSourceIndex, summarizeCells, csvField, toCsv, isNewlineKey, firstLineOf } from "./cells.mjs";
 
 let pass = 0;
 let fail = 0;
@@ -71,6 +71,17 @@ check("fillSourceIndex: 上へ繰り返す（負）", [-1, -2, -3].map((k) => fi
   check("csvField: 負の数は、そのまま", csvField("-3") === "-3" && csvField("-0.5") === "-0.5");
   check("csvField: 数式の先頭に、カンマも含むとき", csvField("=a,b") === `"'=a,b"`);
   check("toCsv: CRLF で、末尾にも改行", toCsv([["名前", "期限"], ["タスク,1", "2026/11/02"]]) === '名前,期限\r\n"タスク,1",2026/11/02\r\n');
+}
+
+// ── 複数行のテキスト ──
+{
+  const k = (o) => ({ key: "Enter", shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, ...o });
+  check("isNewlineKey: Shift+Enter・Alt+Enter は改行", isNewlineKey(k({ shiftKey: true })) && isNewlineKey(k({ altKey: true })));
+  check("isNewlineKey: ただの Enter は改行しない（保存）", !isNewlineKey(k({})));
+  check("isNewlineKey: Ctrl / Cmd 付き・IME 変換中・別のキーは違う", !isNewlineKey(k({ shiftKey: true, ctrlKey: true })) && !isNewlineKey(k({ altKey: true, metaKey: true })) && !isNewlineKey(k({ shiftKey: true, isComposing: true })) && !isNewlineKey(k({ key: "a", shiftKey: true })));
+  check("firstLineOf: 1 行だけ", j(firstLineOf("abc")) === j({ line: "abc", more: false }));
+  check("firstLineOf: 複数行（CRLF も）", j(firstLineOf("a\nb")) === j({ line: "a", more: true }) && j(firstLineOf("a\r\nb")) === j({ line: "a", more: true }));
+  check("firstLineOf: 後ろが空行だけなら、続きなし", j(firstLineOf("a\n \n")) === j({ line: "a", more: false }));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

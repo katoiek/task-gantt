@@ -61,7 +61,7 @@ import { BoardView, ViewConfig, ViewType, activeView, addView, boardKey, createB
 import { ExportFormat, ExportScope, boardToPdf, boardToPng } from "./export";
 import { isConnected } from "./gcal/auth";
 import { applyFilters, regroup } from "./filter";
-import { fillSourceIndex, parseTsv, summarizeCells, toCsv, toTsv } from "./cells";
+import { fillSourceIndex, isNewlineKey, parseTsv, summarizeCells, toCsv, toTsv } from "./cells";
 import { BoardContext, Move, MutateResult } from "./board";
 import { BUILTIN_COLUMNS, CellColumn, ColumnDef, columnWidth, customColumn, taskComparator, visibleColumns } from "./columns";
 
@@ -962,7 +962,9 @@ export class GanttView extends ItemView {
     const collapsed = this.isColumnCollapsed(col);
     const head = box.createDiv({ cls: "ogantt-kcol-head" });
     head.createSpan({ cls: "ogantt-kcol-dot" });
-    head.createSpan({ cls: "ogantt-kcol-name", text: status?.label ?? tr().kanbanUnassigned });
+    // 長い名前は … で切れるので、全文をツールチップに / a long name is cut with …, so the full name goes in the tooltip
+    const label = status?.label ?? tr().kanbanUnassigned;
+    head.createSpan({ cls: "ogantt-kcol-name", text: label, attr: { title: label } });
     head.createSpan({ cls: "ogantt-kcol-count", text: String(col.cards.length) });
     if (collapsed) {
       // 折りたたんだ列：帯の中は、色の点・件数・名前（縦）だけ。見出しのクリックで開く。カードを落とすこともできる
@@ -3968,7 +3970,11 @@ export class GanttView extends ItemView {
       const label = f.label.trim() || f.key.trim();
       const key = f.key.trim();
       const stored = t.custom[f.id];
-      const input = fieldRow(label).createEl("input", { type: f.type === "number" ? "number" : f.type === "date" ? "date" : "text" });
+      // テキストは複数行の入力欄（Shift+Enter / Alt+Enter で改行、Enter で確定）/ text gets a multi-line box (Shift+Enter / Alt+Enter breaks the line, Enter confirms)
+      const multiline = f.type === "text";
+      const input: HTMLInputElement | HTMLTextAreaElement = multiline
+        ? fieldRow(label).createEl("textarea", { cls: "ogantt-detail-textarea", attr: { rows: "1" } })
+        : fieldRow(label).createEl("input", { type: f.type === "number" ? "number" : "date" });
       input.setAttr("aria-label", tr().editCustomField(label));
       let current = f.type === "date" ? (typeof stored === "string" ? stored : "") : customValueText(stored);
       input.value = current;
@@ -3987,8 +3993,20 @@ export class GanttView extends ItemView {
         await this.refresh();
       };
       input.addEventListener("change", () => void commit());
-      input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
+      if (input.instanceOf(HTMLTextAreaElement)) {
+        // 念のため、フォーカスが外れたときも確定する（同じ値なら commit は何もしない）/ also commit on blur, just in case (commit is a no-op for an unchanged value)
+        input.addEventListener("blur", () => void commit());
+        const area = input;
+        area.addEventListener("input", () => fitTextarea(area));
+        fitTextarea(area);
+        activeWindow.requestAnimationFrame(() => fitTextarea(area)); // パネルが画面に出てから測り直す / measure again once the panel is on screen
+      }
+      input.addEventListener("keydown", (e: KeyboardEvent) => {
+        if (e.isComposing) return; // IME の確定の Enter は確定しない / the Enter that confirms an IME conversion isn't a commit
+        if (multiline && isNewlineKey(e)) {
+          e.preventDefault();
+          insertNewline(input as HTMLTextAreaElement);
+        } else if (e.key === "Enter") {
           e.preventDefault();
           input.blur();
         } else if (e.key === "Escape") {
@@ -4281,7 +4299,7 @@ export class GanttView extends ItemView {
         reschedule: (path, next, times, pure) => this.reschedule(path, next, times, pure),
         refresh: () => this.refresh(),
         rerender: () => this.rerender(),
-        inlineInput: (cell, value, repaint, commit, configure) => this.inlineInput(cell, value, repaint, commit, configure),
+        inlineInput: (cell, value, repaint, commit, configure, multiline) => this.inlineInput(cell, value, repaint, commit, configure, multiline),
         openPopover: (anchor, cls, build) => this.openPopover(anchor, cls, build),
         openRangePicker: (anchor, state, active, repaint, save, single, times) => this.openRangePicker(anchor, state, active, repaint, save, single, times),
         attachSuggestions: (inp, fill) => this.attachSuggestions(inp, fill),
@@ -4683,20 +4701,34 @@ export class GanttView extends ItemView {
     });
   }
 
-  // セルを入力欄に差し替える共通処理。Enter/フォーカス外れで保存、Esc で取消、値が同じなら書き込まない
-  // swap a cell for an input: Enter/blur saves, Esc cancels, an unchanged value is never written
+  // セルを入力欄に差し替える共通処理。Enter/フォーカス外れで保存、Esc で取消、値が同じなら書き込まない。
+  // multiline は複数行の入力欄：Shift+Enter / Alt+Enter で改行し、セルの上に重ねて、行が増えれば下へ伸びる
+  // swap a cell for an input: Enter/blur saves, Esc cancels, an unchanged value is never written.
+  // multiline = a multi-line box: Shift+Enter / Alt+Enter breaks the line; it sits over the cell and grows downward with its lines
   private inlineInput(
     cell: HTMLElement,
     value: string,
     repaint: () => void,
     commit: (v: string) => Promise<void>,
-    configure?: (inp: HTMLInputElement) => void
+    configure?: (inp: HTMLInputElement) => void,
+    multiline = false
   ): void {
-    if (cell.querySelector("input, select")) return; // 編集中の二重起動を防ぐ / already editing
+    if (cell.querySelector("input, select, textarea")) return; // 編集中の二重起動を防ぐ / already editing
     cell.empty();
-    const inp = cell.createEl("input", { type: "text", cls: "ogantt-cell-input" });
-    inp.value = value;
-    configure?.(inp);
+    let inp: HTMLInputElement | HTMLTextAreaElement;
+    if (multiline) {
+      const area = cell.createEl("textarea", { cls: "ogantt-cell-input ogantt-cell-textarea", attr: { rows: "1" } });
+      area.value = value;
+      cell.addClass("is-editing-multi");
+      area.addEventListener("input", () => fitTextarea(area));
+      fitTextarea(area);
+      inp = area;
+    } else {
+      const box = cell.createEl("input", { type: "text", cls: "ogantt-cell-input" });
+      box.value = value;
+      configure?.(box);
+      inp = box;
+    }
     inp.focus();
     inp.select();
     // Enter 保存後に blur が続いて二重保存にならないよう、一度きりに固定 / run exactly once (Enter is followed by blur)
@@ -4704,11 +4736,13 @@ export class GanttView extends ItemView {
     const cancel = (): void => {
       if (settled) return;
       settled = true;
+      cell.removeClass("is-editing-multi");
       repaint();
     };
     const save = (): void => {
       if (settled) return;
       settled = true;
+      cell.removeClass("is-editing-multi");
       const v = inp.value.trim();
       if (v === value.trim()) {
         repaint(); // 変更なしなら書き込まない / nothing changed, skip the write
@@ -4716,8 +4750,10 @@ export class GanttView extends ItemView {
       }
       void commit(v);
     };
-    inp.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); save(); }
+    inp.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.isComposing) return; // IME の確定の Enter は保存しない / the Enter that confirms an IME conversion doesn't save
+      if (multiline && isNewlineKey(e)) { e.preventDefault(); insertNewline(inp as HTMLTextAreaElement); }
+      else if (e.key === "Enter") { e.preventDefault(); save(); }
       else if (e.key === "Escape") { e.preventDefault(); cancel(); }
     });
     inp.addEventListener("blur", save);
@@ -4956,4 +4992,20 @@ export class GanttView extends ItemView {
     for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
     return el;
   }
+}
+
+// 複数行の入力欄の、カーソル位置に改行を入れる（選択中なら置き換え）。高さの追従のため input を送る
+// insert a line break at the caret of a multi-line box (replacing any selection); fires input so the height follows
+// insertText は打鍵と同じ扱い：change が起きて保存され、Ctrl+Z で戻せる。setRangeText だけだと change が起きず保存されないので、使えない環境の予備に留める
+// insertText counts as typing: change fires (so it saves) and Ctrl+Z undoes it; setRangeText alone fires no change (nothing saves), so it's only the fallback
+function insertNewline(area: HTMLTextAreaElement): void {
+  if (area.doc.execCommand("insertText", false, "\n")) return;
+  area.setRangeText("\n", area.selectionStart, area.selectionEnd, "end");
+  area.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+// 複数行の入力欄の高さを、中身の行数に合わせる / fit a multi-line box's height to its lines
+function fitTextarea(area: HTMLTextAreaElement): void {
+  area.setCssProps({ "--ogantt-ta-h": "auto" });
+  if (area.scrollHeight > 0) area.setCssProps({ "--ogantt-ta-h": `${area.scrollHeight + 2}px` });
 }

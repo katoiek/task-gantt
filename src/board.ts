@@ -29,14 +29,15 @@ export interface BoardContext {
   rerender(): void; // メモリ上のタスクから再描画 / re-render from in-memory tasks
 
   // ----- セル編集の UI 部品 / UI helpers for in-cell editing -----
-  // セルを入力欄に差し替える（Enter/blur で保存、Esc で取消、同値なら書かない）
-  // swap a cell for an input (Enter/blur saves, Esc cancels, an unchanged value is never written)
+  // セルを入力欄に差し替える（Enter/blur で保存、Esc で取消、同値なら書かない）。multiline は複数行の入力欄（Shift+Enter / Alt+Enter で改行）
+  // swap a cell for an input (Enter/blur saves, Esc cancels, an unchanged value is never written); multiline = a multi-line box (Shift+Enter / Alt+Enter breaks the line)
   inlineInput(
     cell: HTMLElement,
     value: string,
     repaint: () => void,
     commit: (v: string) => Promise<void>,
-    configure?: (inp: HTMLInputElement) => void
+    configure?: (inp: HTMLInputElement) => void,
+    multiline?: boolean
   ): void;
   // anchor の直下にポップオーバーを開く / open a popover under the anchor
   openPopover(anchor: HTMLElement, cls: string, build: (menu: HTMLElement, close: () => void) => void): void;

@@ -15,7 +15,7 @@ import {
   setTags,
 } from "./model";
 import { formatDate, parseDate, dayIndex, dayToStr, todayIndex } from "./timeline";
-import { parseDateTimeText, progressFromText, statusIdFromText, tagsFromText } from "./cells";
+import { firstLineOf, parseDateTimeText, progressFromText, statusIdFromText, tagsFromText } from "./cells";
 import { endForDuration, parseDuration, scheduleOptions, taskDuration, workdaysBetween } from "./schedule";
 import { linkLabel } from "./links";
 import { attachLinkSuggest, handleLinkClick, renderLinkValue } from "./linkui";
@@ -355,7 +355,7 @@ export function customColumn(f: CustomField): CellColumn {
       const v = row.task!.custom[f.id];
       if (v == null) return;
       const text = f.type === "date" && typeof v === "string" ? formatDate(v, ctx.settings.dateFormat) : customValueText(v);
-      td.createSpan({ cls: "ogantt-td-text", text });
+      paintMultilineText(td, text);
       if (f.type === "number") td.addClass("ogantt-td-number");
     },
     edit: (ctx, cell, row) => {
@@ -375,7 +375,7 @@ export function customColumn(f: CustomField): CellColumn {
       const repaint = (): void => {
         cell.empty();
         const text = customValueText(v);
-        if (text) cell.createSpan({ cls: "ogantt-td-text", text });
+        if (text) paintMultilineText(cell, text);
       };
       ctx.inlineInput(
         cell,
@@ -389,7 +389,8 @@ export function customColumn(f: CustomField): CellColumn {
           }
           await write(next);
         },
-        f.type === "number" ? (inp) => { inp.type = "number"; } : undefined
+        f.type === "number" ? (inp) => { inp.type = "number"; } : undefined,
+        f.type === "text" // テキストは複数行（Shift+Enter / Alt+Enter で改行）/ text is multi-line (Shift+Enter / Alt+Enter breaks the line)
       );
     },
     editAria: () => tr().editCustomField(name()),
@@ -450,6 +451,18 @@ export function taskComparator(defs: ColumnDef[], settings: GanttSettings): (a: 
 }
 
 // ----- セルの描画・編集 / cell painting and editing -----
+
+// 複数行かもしれない文字。表のセルは 1 行目＋「…」（全文はツールチップ）、カードは全文を改行どおり（CSS で出し分け）
+// text that may span lines: a table cell shows the first line + "…" (the full text in the tooltip), a card shows it all with its breaks (CSS picks which)
+function paintMultilineText(td: HTMLElement, text: string): void {
+  const { line, more } = firstLineOf(text);
+  if (!more) {
+    td.createSpan({ cls: "ogantt-td-text", text });
+    return;
+  }
+  td.createSpan({ cls: "ogantt-td-text ogantt-td-oneline", text: `${line} …`, attr: { title: text } });
+  td.createSpan({ cls: "ogantt-td-full", text });
+}
 
 // 開始・期限セルのコピー用の文字（表示と同じ。ロールアップ中の親は集約値、マイルストーンの開始は空）/ the copy text of a start / due cell (as shown; a rolled-up parent gives its span, a milestone has no start)
 function dateCopyText(ctx: BoardContext, t: Task, row: Row, which: "start" | "end"): string {

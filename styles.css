@@ -186,6 +186,9 @@
 .ogantt-kcol {
   display: flex;
   flex: 0 0 280px;
+  /* 中身（長い項目・名前）で列が広がらないように。広がると、スイムレーンで見出しと列がずれる (#14)
+     keep the column at its width whatever the content (long fields or names); a wider cell breaks the header/lane alignment (#14) */
+  min-width: 0;
   flex-direction: column;
   max-height: 100%;
   border-radius: 8px;
@@ -285,13 +288,18 @@
 }
 .ogantt-kcol-hbox {
   flex: 0 0 280px;
+  min-width: 0;
   border-radius: 8px;
 }
 .ogantt-kcol-hbox.is-collapsed {
   flex-basis: 44px;
 }
+/* 長い列の名前は … で切る（全文はツールチップ）/ a long column name is cut with … (the full name is in the tooltip) */
 .ogantt-kcol-hbox .ogantt-kcol-name {
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .ogantt-kcol-hbox .is-collapsed-head .ogantt-kcol-name {
   display: none;
@@ -363,6 +371,7 @@
   background: var(--ogantt-col);
 }
 .ogantt-kcol-count {
+  flex: none;
   color: var(--text-muted);
   font-weight: normal;
 }
@@ -397,7 +406,7 @@
   margin-bottom: 4px;
   padding-right: 22px;
   font-weight: 600;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 .ogantt-kcard-fields {
   display: flex;
@@ -408,11 +417,34 @@
 }
 .ogantt-kfield {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 4px;
+  min-width: 0;
+  max-width: 100%;
 }
 .ogantt-kfield-label {
+  flex: none;
   color: var(--text-muted);
+}
+/* カードの値は折り返す（表の 1 行・… 切りのままだと、カードが列の幅を押し広げる）(#14)
+   card values wrap (the table's one-line ellipsis would push the card wider than its column) (#14) */
+.ogantt-kfield-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ogantt-kfield-value .ogantt-td-text {
+  white-space: normal;
+}
+/* 複数行の値：表は 1 行目＋…、カードは全文を改行どおり / a multi-line value: the table shows the first line + …, a card the whole text with its breaks */
+.ogantt-td-full {
+  display: none;
+}
+.ogantt-kfield-value .ogantt-td-oneline {
+  display: none;
+}
+.ogantt-kfield-value .ogantt-td-full {
+  display: inline;
+  white-space: pre-wrap;
 }
 .ogantt-kcard-subs {
   display: flex;
@@ -1037,6 +1069,27 @@
   width: calc(100% - 16px); /* シェブロン枠の幅を除く / minus the chevron slot */
   vertical-align: middle;
 }
+/* 複数行の入力欄（テキストのカスタムフィールド）：セルの上に重ね、行が増えれば下へ伸びる。狭い列でも打てる幅は取る
+   the multi-line editor (text custom fields): laid over the cell, growing downward with its lines; wide enough to type in even in a narrow column */
+.ogantt-td.is-editing-multi {
+  z-index: 3;
+  overflow: visible;
+}
+textarea.ogantt-cell-textarea {
+  position: absolute;
+  top: calc(50% - 11px);
+  left: 8px;
+  z-index: 3;
+  box-sizing: border-box;
+  width: max(calc(100% - 16px), 240px);
+  height: var(--ogantt-ta-h, 22px);
+  min-height: 22px;
+  max-height: 240px;
+  padding: 2px 4px;
+  line-height: 16px;
+  resize: none;
+  box-shadow: var(--shadow-s);
+}
 input.ogantt-cell-input[type="number"] {
   text-align: right; /* 数値は右揃え / numbers align right */
 }
@@ -1515,8 +1568,17 @@ input.ogantt-cell-input[type="number"] {
   flex: 1;
 }
 .ogantt-detail-field input,
-.ogantt-detail-field select {
+.ogantt-detail-field select,
+.ogantt-detail-field textarea {
   width: 100%;
+}
+/* テキストのカスタムフィールド：行の数だけ高くなる入力欄 / a text custom field: a box as tall as its lines */
+.ogantt-detail-textarea {
+  box-sizing: border-box;
+  height: var(--ogantt-ta-h, auto);
+  min-height: var(--input-height);
+  max-height: 320px;
+  resize: vertical;
 }
 /* 担当者：表示（リンク可）とクリックで出る入力欄 / assignee: the (linkable) view and the input shown on click */
 .ogantt-assignee-view {
