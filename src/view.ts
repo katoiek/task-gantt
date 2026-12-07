@@ -3999,7 +3999,7 @@ export class GanttView extends ItemView {
         const area = input;
         area.addEventListener("input", () => fitTextarea(area));
         fitTextarea(area);
-        activeWindow.requestAnimationFrame(() => fitTextarea(area)); // パネルが画面に出てから測り直す / measure again once the panel is on screen
+        window.requestAnimationFrame(() => fitTextarea(area)); // パネルが画面に出てから測り直す / measure again once the panel is on screen
       }
       input.addEventListener("keydown", (e: KeyboardEvent) => {
         if (e.isComposing) return; // IME の確定の Enter は確定しない / the Enter that confirms an IME conversion isn't a commit
