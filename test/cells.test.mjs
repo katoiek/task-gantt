@@ -76,9 +76,9 @@ check("fillSourceIndex: 上へ繰り返す（負）", [-1, -2, -3].map((k) => fi
 // ── 複数行のテキスト ──
 {
   const k = (o) => ({ key: "Enter", shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, ...o });
-  check("isNewlineKey: Shift+Enter・Alt+Enter は改行", isNewlineKey(k({ shiftKey: true })) && isNewlineKey(k({ altKey: true })));
+  check("isNewlineKey: Shift+Enter は改行、Alt+Enter は改行しない", isNewlineKey(k({ shiftKey: true })) && !isNewlineKey(k({ altKey: true })));
   check("isNewlineKey: ただの Enter は改行しない（保存）", !isNewlineKey(k({})));
-  check("isNewlineKey: Ctrl / Cmd 付き・IME 変換中・別のキーは違う", !isNewlineKey(k({ shiftKey: true, ctrlKey: true })) && !isNewlineKey(k({ altKey: true, metaKey: true })) && !isNewlineKey(k({ shiftKey: true, isComposing: true })) && !isNewlineKey(k({ key: "a", shiftKey: true })));
+  check("isNewlineKey: Ctrl / Cmd 付き・IME 変換中・別のキーは違う", !isNewlineKey(k({ shiftKey: true, ctrlKey: true })) && !isNewlineKey(k({ shiftKey: true, metaKey: true })) && !isNewlineKey(k({ shiftKey: true, isComposing: true })) && !isNewlineKey(k({ key: "a", shiftKey: true })));
   check("firstLineOf: 1 行だけ", j(firstLineOf("abc")) === j({ line: "abc", more: false }));
   check("firstLineOf: 複数行（CRLF も）", j(firstLineOf("a\nb")) === j({ line: "a", more: true }) && j(firstLineOf("a\r\nb")) === j({ line: "a", more: true }));
   check("firstLineOf: 後ろが空行だけなら、続きなし", j(firstLineOf("a\n \n")) === j({ line: "a", more: false }));

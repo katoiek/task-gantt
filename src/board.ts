@@ -29,8 +29,8 @@ export interface BoardContext {
   rerender(): void; // メモリ上のタスクから再描画 / re-render from in-memory tasks
 
   // ----- セル編集の UI 部品 / UI helpers for in-cell editing -----
-  // セルを入力欄に差し替える（Enter/blur で保存、Esc で取消、同値なら書かない）。multiline は複数行の入力欄（Shift+Enter / Alt+Enter で改行）
-  // swap a cell for an input (Enter/blur saves, Esc cancels, an unchanged value is never written); multiline = a multi-line box (Shift+Enter / Alt+Enter breaks the line)
+  // セルを入力欄に差し替える（Enter/blur で保存、Esc で取消、同値なら書かない）。multiline は複数行の入力欄（Shift+Enter で改行）
+  // swap a cell for an input (Enter/blur saves, Esc cancels, an unchanged value is never written); multiline = a multi-line box (Shift+Enter breaks the line)
   inlineInput(
     cell: HTMLElement,
     value: string,

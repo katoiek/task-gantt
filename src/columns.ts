@@ -390,7 +390,7 @@ export function customColumn(f: CustomField): CellColumn {
           await write(next);
         },
         f.type === "number" ? (inp) => { inp.type = "number"; } : undefined,
-        f.type === "text" // テキストは複数行（Shift+Enter / Alt+Enter で改行）/ text is multi-line (Shift+Enter / Alt+Enter breaks the line)
+        f.type === "text" // テキストは複数行（Shift+Enter で改行）/ text is multi-line (Shift+Enter breaks the line)
       );
     },
     editAria: () => tr().editCustomField(name()),

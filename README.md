@@ -134,7 +134,7 @@ A board (a folder) can hold several **views**, shown as tabs above the toolbar, 
 
 Show any frontmatter key as a table column. In **Settings → Task Gantt Board → Custom fields**, click **Add field** and give it a **key** (the frontmatter property, e.g. `client`), an optional **label** for the column header, and a **type**:
 
-- **Text** — shown as is. A list value is shown comma-separated, and editing it writes a list back. Press **Shift+Enter** or **Alt+Enter** to start a new line (Enter saves). The table shows the first line followed by "…" (hover for the full text), while Kanban cards and the detail panel show every line.
+- **Text** — shown as is. A list value is shown comma-separated, and editing it writes a list back. Press **Shift+Enter** to start a new line (Enter saves). The table shows the first line followed by "…" (hover for the full text), while Kanban cards and the detail panel show every line.
 - **Number** — right-aligned and sorted numerically.
 - **Date** — shown in your date format and edited with the same calendar as Start / Due (the date part only).
 
@@ -515,7 +515,7 @@ Wrike のボードビューのように、ボードのタスクを、**ステー
 
 任意のフロントマターのキーを、テーブルの列として表示できます。**設定 → Task Gantt Board → カスタムフィールド**で**フィールドを追加**を押し、**キー**（フロントマターのプロパティ名。例: `client`）、列見出しに使う**表示名**（省略可）、**種類**を指定します。
 
-- **テキスト** — そのまま表示します。リストの値はカンマ区切りで表示し、編集するとリストのまま書き戻します。**Shift+Enter** か **Alt+Enter** で改行できます（Enter で保存）。表では 1 行目と「…」を出し（マウスを乗せると全文）、カンバンのカードと詳細パネルでは全行を出します。
+- **テキスト** — そのまま表示します。リストの値はカンマ区切りで表示し、編集するとリストのまま書き戻します。**Shift+Enter** で改行できます（Enter で保存）。表では 1 行目と「…」を出し（マウスを乗せると全文）、カンバンのカードと詳細パネルでは全行を出します。
 - **数値** — 右揃えで表示し、数値として並べ替えます。
 - **日付** — 設定の日付形式で表示し、開始・期限と同じカレンダーで編集します（日付部分のみ）。
 

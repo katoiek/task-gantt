@@ -3970,7 +3970,7 @@ export class GanttView extends ItemView {
       const label = f.label.trim() || f.key.trim();
       const key = f.key.trim();
       const stored = t.custom[f.id];
-      // テキストは複数行の入力欄（Shift+Enter / Alt+Enter で改行、Enter で確定）/ text gets a multi-line box (Shift+Enter / Alt+Enter breaks the line, Enter confirms)
+      // テキストは複数行の入力欄（Shift+Enter で改行、Enter で確定）/ text gets a multi-line box (Shift+Enter breaks the line, Enter confirms)
       const multiline = f.type === "text";
       const input: HTMLInputElement | HTMLTextAreaElement = multiline
         ? fieldRow(label).createEl("textarea", { cls: "ogantt-detail-textarea", attr: { rows: "1" } })
@@ -4003,10 +4003,8 @@ export class GanttView extends ItemView {
       }
       input.addEventListener("keydown", (e: KeyboardEvent) => {
         if (e.isComposing) return; // IME の確定の Enter は確定しない / the Enter that confirms an IME conversion isn't a commit
-        if (multiline && isNewlineKey(e)) {
-          e.preventDefault();
-          insertNewline(input as HTMLTextAreaElement);
-        } else if (e.key === "Enter") {
+        if (multiline && isNewlineKey(e)) return; // 改行はブラウザに任せる / the browser inserts the line break
+        if (e.key === "Enter") {
           e.preventDefault();
           input.blur();
         } else if (e.key === "Escape") {
@@ -4702,9 +4700,9 @@ export class GanttView extends ItemView {
   }
 
   // セルを入力欄に差し替える共通処理。Enter/フォーカス外れで保存、Esc で取消、値が同じなら書き込まない。
-  // multiline は複数行の入力欄：Shift+Enter / Alt+Enter で改行し、セルの上に重ねて、行が増えれば下へ伸びる
+  // multiline は複数行の入力欄：Shift+Enter で改行し、セルの上に重ねて、行が増えれば下へ伸びる
   // swap a cell for an input: Enter/blur saves, Esc cancels, an unchanged value is never written.
-  // multiline = a multi-line box: Shift+Enter / Alt+Enter breaks the line; it sits over the cell and grows downward with its lines
+  // multiline = a multi-line box: Shift+Enter breaks the line; it sits over the cell and grows downward with its lines
   private inlineInput(
     cell: HTMLElement,
     value: string,
@@ -4752,8 +4750,8 @@ export class GanttView extends ItemView {
     };
     inp.addEventListener("keydown", (e: KeyboardEvent) => {
       if (e.isComposing) return; // IME の確定の Enter は保存しない / the Enter that confirms an IME conversion doesn't save
-      if (multiline && isNewlineKey(e)) { e.preventDefault(); insertNewline(inp as HTMLTextAreaElement); }
-      else if (e.key === "Enter") { e.preventDefault(); save(); }
+      if (multiline && isNewlineKey(e)) return; // 改行はブラウザに任せる / the browser inserts the line break
+      if (e.key === "Enter") { e.preventDefault(); save(); }
       else if (e.key === "Escape") { e.preventDefault(); cancel(); }
     });
     inp.addEventListener("blur", save);
@@ -4992,16 +4990,6 @@ export class GanttView extends ItemView {
     for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
     return el;
   }
-}
-
-// 複数行の入力欄の、カーソル位置に改行を入れる（選択中なら置き換え）。高さの追従のため input を送る
-// insert a line break at the caret of a multi-line box (replacing any selection); fires input so the height follows
-// insertText は打鍵と同じ扱い：change が起きて保存され、Ctrl+Z で戻せる。setRangeText だけだと change が起きず保存されないので、使えない環境の予備に留める
-// insertText counts as typing: change fires (so it saves) and Ctrl+Z undoes it; setRangeText alone fires no change (nothing saves), so it's only the fallback
-function insertNewline(area: HTMLTextAreaElement): void {
-  if (area.doc.execCommand("insertText", false, "\n")) return;
-  area.setRangeText("\n", area.selectionStart, area.selectionEnd, "end");
-  area.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 // 複数行の入力欄の高さを、中身の行数に合わせる / fit a multi-line box's height to its lines

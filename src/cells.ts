@@ -153,18 +153,17 @@ export function toCsv(rows: string[][]): string {
 }
 
 // ── 複数行のテキスト / multi-line text ──
-// 改行を入れるキー：Shift+Enter と Alt+Enter（Excel のセル内改行）。Ctrl / Cmd 付き・IME の変換中は違う
-// the keys that insert a line break: Shift+Enter and Alt+Enter (Excel's in-cell break); not with Ctrl / Cmd, nor while an IME is composing
+// 改行を入れるキー：Shift+Enter（改行はブラウザの標準動作に任せる）。Ctrl / Cmd 付き・IME の変換中は違う
+// the key that breaks the line: Shift+Enter (the browser's own behaviour inserts it); not with Ctrl / Cmd, nor while an IME is composing
 export interface KeyLike {
   key: string;
   shiftKey: boolean;
-  altKey: boolean;
   ctrlKey: boolean;
   metaKey: boolean;
   isComposing?: boolean;
 }
 export function isNewlineKey(e: KeyLike): boolean {
-  return e.key === "Enter" && !e.isComposing && !e.ctrlKey && !e.metaKey && (e.shiftKey || e.altKey);
+  return e.key === "Enter" && !e.isComposing && !e.ctrlKey && !e.metaKey && e.shiftKey;
 }
 
 // 1 行目と、2 行目以降があるか（表のセルは 1 行目だけを出す）/ the first line, and whether more lines follow (a table cell shows just the first line)
