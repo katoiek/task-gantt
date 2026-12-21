@@ -87,7 +87,7 @@ A board (a folder) can hold several **views**, shown as tabs above the toolbar, 
 - **Clear**: **Delete** or **Backspace** empties the selected cells (a column that can't be blank, like duration, is left as it is).
 - **Summary**: with two or more cells selected, the bottom of the board shows the count, and the sum, average, minimum and maximum for numbers, or the minimum and maximum for dates.
 - Pasting, filling and clearing are each **one undo step** (Ctrl/Cmd+Z). Paste and fill are a **pure copy**: a date is written exactly as given, so a new Start doesn't move the Due date and the time of day is the source's. Only the date rules apply: a task never has a start without a due date (an empty Due takes the Start), and if a date would pass the other one, the other follows. Tasks that depend on it still move, as with any date change.
-- **Add a task**: the **＋ Add task** row at the bottom of the table creates a task (with the new-task dates from **Settings**) and lets you type its name right in the table, without opening the detail panel.
+- **Add a task**: the **＋ Add task** row at the bottom of the table creates a task (with the new-task dates from **Settings**) and lets you type its name right in the table, without opening the detail panel. When grouped by folder, click a folder heading first to create the task in that folder (see [Creating tasks](#creating-tasks)).
 - A row is dragged to move it or make it a subtask from its **name** cell; dragging from any other cell selects a range.
 
 ## Kanban view
@@ -194,6 +194,8 @@ Every tag starts from a single **Default tag color** — Obsidian's own tag colo
 ## Creating tasks
 
 Press **＋ New task** to create a dated note in the current folder and rename it immediately. You don't have to start there, though: every note inside the target folder already appears as a row — **including notes with no dates yet** — so you can also click an existing note and set **Start** / **Due** in the detail panel to turn it into a scheduled task. Empty cells are double-click editable too, so you can fill a blank value straight from the table.
+
+To create the task in a subfolder, **click that folder's heading** in the table (Gantt or Table view, grouped by folder) — it is highlighted, and **＋ New task** (and the table's **＋ Add task** row) then creates the task there. Click the heading again or press **Esc** to go back to the board's folder; clicking a task does the same. A folder opens and closes only from its **chevron** (▼ / ▶), so picking it doesn't fold it.
 
 A new task gets today as both its start and due date by default. Under **Settings → Task Gantt Board → Task creation**, **Dates of a new task** can be switched to **Backlog (no dates)**, which creates the note with no dates so you can schedule it later.
 
@@ -468,7 +470,7 @@ UI 表示は Obsidian の表示言語に追従します。対応言語：英語�
 - **消去**: **Delete** か **Backspace** で、選んだセルを空にします（期間のように、空にできない列は、そのままです）。
 - **集計**: 2 セル以上を選ぶと、ボードの下に、件数と、数値なら合計・平均・最小・最大、日付なら最小・最大が出ます。
 - 貼り付け・フィル・消去は、それぞれ**まとめて 1 回の取り消し**（Ctrl/Cmd+Z）です。貼り付けとフィルは**純粋なコピー**です。日付は、元のとおりに書かれ、開始日を変えても期限は動かず、時刻も元のものになります。守るのは日付の決まりだけで、開始日だけのタスクは作らず（期限が空なら、開始日が入ります）、日付が逆転するときだけ、もう一方が合わせて動きます。依存している後続タスクは、日付を変えたときと同じく動きます。
-- **タスクの追加**: テーブルの最下段の **＋ タスクを追加** の行で、タスクを作ります（日付は**設定**の新規タスクの日付に従います）。詳細パネルは開かず、表のその場で、名前を入力できます。
+- **タスクの追加**: テーブルの最下段の **＋ タスクを追加** の行で、タスクを作ります（日付は**設定**の新規タスクの日付に従います）。詳細パネルは開かず、表のその場で、名前を入力できます。フォルダでグループ化しているときは、先にフォルダの見出しをクリックすると、そのフォルダに作ります。
 - 行のドラッグ（移動・サブタスク化）は、**名前**のセルから始めます。ほかのセルからのドラッグは、範囲の選択になります。
 
 ## カンバンビュー
@@ -574,6 +576,8 @@ Wrike のボードビューのように、ボードのタスクを、**ステー
 ## タスクの作成
 
 **＋ 新規タスク**で現在のフォルダに日付付きノートを作り、すぐ名前を付けられます。もちろんそこから始める必要はありません。対象フォルダ内のノートは、**まだ日付が無いものも含めて**そのまま行として表示されるので、既存ノートをクリックして詳細パネルで **開始 / 期限** を入力すれば、そのままスケジュール付きタスクになります。各セルは**値が空のままでもダブルクリックで編集できる**ので、表から直接入力しても構いません。
+
+サブフォルダにタスクを作るときは、表（ガント・テーブルビュー、フォルダでグループ化）で、**そのフォルダの見出しをクリック**します。見出しが強調され、**＋ 新規タスク**（とテーブルの **＋ タスクを追加** の行）で、そのフォルダにタスクを作ります。もう一度見出しをクリックするか **Esc** を押すと、ボードのフォルダに戻ります（タスクをクリックしても戻ります）。フォルダの開閉は、**シェブロン**（▼ / ▶）のクリックだけで行うので、選んでも折りたたまれません。
 
 新規タスクは、既定で開始・期限とも作成日（今日）になります。**設定 → Task Gantt Board → タスク作成時の設定**の**新規タスクの日付**を**バックログ（日付なし）**に切り替えると、日付を入れずにノートを作り、あとからスケジュールできます。
 

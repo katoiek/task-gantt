@@ -41,6 +41,7 @@ interface Strings {
   undoAria: string;
   reloadAria: string;
   newTaskAria: string;
+  newTaskInAria: (folder: string) => string; // 作成先のフォルダを選んでいるとき / with a folder picked for new tasks
   today: string;
   // 表示オプション / view options
   optGroupLabel: string;
@@ -369,6 +370,7 @@ const STRINGS: Record<Lang, Strings> = {
     undoAria: "取り消し (Ctrl+Z)",
     reloadAria: "再読み込み",
     newTaskAria: "タスクを追加",
+    newTaskInAria: (f) => `「${f}」にタスクを追加`,
     today: "今日",
     optGroupLabel: "グループ",
     optGroupFolder: "フォルダ",
@@ -677,6 +679,7 @@ const STRINGS: Record<Lang, Strings> = {
     undoAria: "Undo (Ctrl+Z)",
     reloadAria: "Reload",
     newTaskAria: "Add task",
+    newTaskInAria: (f) => `Add task in "${f}"`,
     today: "Today",
     optGroupLabel: "Group",
     optGroupFolder: "Folder",
@@ -985,6 +988,7 @@ const STRINGS: Record<Lang, Strings> = {
     undoAria: "撤销 (Ctrl+Z)",
     reloadAria: "重新加载",
     newTaskAria: "添加任务",
+    newTaskInAria: (f) => `在“${f}”中添加任务`,
     today: "今天",
     optGroupLabel: "分组",
     optGroupFolder: "文件夹",
@@ -1293,6 +1297,7 @@ const STRINGS: Record<Lang, Strings> = {
     undoAria: "復原 (Ctrl+Z)",
     reloadAria: "重新載入",
     newTaskAria: "新增任務",
+    newTaskInAria: (f) => `在「${f}」中新增任務`,
     today: "今天",
     optGroupLabel: "分組",
     optGroupFolder: "資料夾",
@@ -1601,6 +1606,7 @@ const STRINGS: Record<Lang, Strings> = {
     undoAria: "실행 취소 (Ctrl+Z)",
     reloadAria: "새로 고침",
     newTaskAria: "작업 추가",
+    newTaskInAria: (f) => `"${f}"에 작업 추가`,
     today: "오늘",
     optGroupLabel: "그룹",
     optGroupFolder: "폴더",
@@ -1909,6 +1915,7 @@ const STRINGS: Record<Lang, Strings> = {
     undoAria: "Annuler (Ctrl+Z)",
     reloadAria: "Recharger",
     newTaskAria: "Ajouter une tâche",
+    newTaskInAria: (f) => `Ajouter une tâche dans « ${f} »`,
     today: "Aujourd'hui",
     optGroupLabel: "Grouper",
     optGroupFolder: "Dossier",
@@ -2217,6 +2224,7 @@ const STRINGS: Record<Lang, Strings> = {
     undoAria: "Deshacer (Ctrl+Z)",
     reloadAria: "Recargar",
     newTaskAria: "Añadir tarea",
+    newTaskInAria: (f) => `Añadir tarea en «${f}»`,
     today: "Hoy",
     optGroupLabel: "Agrupar",
     optGroupFolder: "Carpeta",
@@ -2525,6 +2533,7 @@ const STRINGS: Record<Lang, Strings> = {
     undoAria: "Отменить (Ctrl+Z)",
     reloadAria: "Обновить",
     newTaskAria: "Добавить задачу",
+    newTaskInAria: (f) => `Добавить задачу в «${f}»`,
     today: "Сегодня",
     optGroupLabel: "Группировка",
     optGroupFolder: "Папка",

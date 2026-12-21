@@ -986,8 +986,22 @@
   width: 14px;
   height: 14px;
 }
+/* フォルダの開閉はシェブロンだけ / only the chevron folds a folder */
+.ogantt-chevron.is-clickable {
+  cursor: pointer;
+  border-radius: var(--radius-s);
+}
+.ogantt-chevron.is-clickable:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
 .ogantt-tr.is-selected {
   background: var(--background-modifier-hover);
+}
+/* 新規タスクの作成先に選んだフォルダ / the folder picked for new tasks */
+.ogantt-tr.is-group.is-selected {
+  background: var(--background-modifier-active-hover, var(--background-modifier-hover));
+  box-shadow: inset 3px 0 0 var(--interactive-accent);
 }
 /* ドラッグ中の行 / row being dragged */
 .ogantt-tr.is-dragging {

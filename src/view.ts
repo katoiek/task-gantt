@@ -1,4 +1,4 @@
-import { ItemView, Menu, MarkdownRenderer, WorkspaceLeaf, setIcon, Notice, Platform, TFile, ViewStateResult, moment } from "obsidian";
+import { ItemView, Menu, MarkdownRenderer, WorkspaceLeaf, setIcon, Notice, Platform, TFile, TFolder, ViewStateResult, moment } from "obsidian";
 import type GanttPlugin from "./main";
 import { Task, Row, ZoomMode, DepType, GanttViewState, VIEW_TYPE_GANTT, Filter, FilterMatch, FilterPreset, DateFilterItem, CategoryFilter, CategoryField, CategoryOp, TextFilter, TextOp, NumberFilter, NumberOp, CustomFilterField, CustomField, DateValue, DateOp, DateField, DateUnit, DateDir, StatusGroup, STATUS_GROUPS } from "./types";
 import {
@@ -114,6 +114,8 @@ export class GanttView extends ItemView {
   private hdr: HeaderModel | null = null; // 今の日付軸（グリッドの縦線に使う）/ the current date axis (the grid's vertical lines use it)
   private ppd = 16;
   private selectedPath: string | null = null;
+  private selectedFolder: string | null = null; // 新規タスクの作成先に選んだフォルダ（表示中フォルダからの相対キー。null＝表示中フォルダ）/ the folder picked as the place for new tasks (a key relative to the scoped folder; null = the scoped folder itself)
+  private addBtn: HTMLElement | null = null; // ツールバーの「＋ 新規タスク」/ the toolbar's "+ New task"
   private folder = ""; // 表示対象フォルダ / scoped folder path
   private exporting = false; // 書き出し中（同時に 1 つだけ）/ an export is running (one at a time)
   private collapsed = new Set<string>(); // 折りたたみ中フォルダのキー / collapsed folder keys
@@ -248,6 +250,7 @@ export class GanttView extends ItemView {
   }
   async setState(state: GanttViewState, result: ViewStateResult): Promise<void> {
     if (state && typeof state.folder === "string") {
+      if (state.folder !== this.folder) this.selectedFolder = null; // キーは表示中フォルダからの相対なので / keys are relative to the scoped folder
       this.folder = state.folder;
       this.folderKnown = true;
     }
@@ -385,6 +388,7 @@ export class GanttView extends ItemView {
     this.contentEl.toggleClass("is-table", this.activeType() === "table"); // テーブルでも、タイムライン用の操作を隠す / the table view hides the timeline controls too
     this.renderOptions(); // グループ/色分け/凡例を最新データで更新 / refresh layout options + legend
     this.renderFilterBar(); // 統合フィルタ行を最新データで更新 / refresh the unified filter row
+    this.updateAddButtonLabel(); // ビュー・グループ化で作成先が変わる / the target folder depends on the view and grouping
     if (this.activeType() === "kanban") {
       this.renderKanban(); // カンバンはここで描く。ガントの行・タイムラインは作らない / Kanban draws here; no Gantt rows or timeline
       return;
@@ -2056,6 +2060,7 @@ export class GanttView extends ItemView {
     add.createSpan({ cls: "ogantt-add-label", text: tr().newTaskName });
     add.setAttr("aria-label", tr().newTaskAria);
     add.onclick = () => void this.createNewTask();
+    this.addBtn = add;
     // 以降のコントロールは「＋」の右に左詰めで並べる（詳細パネルで隠れないように）
     // keep the following controls left-packed next to "+" (so the detail panel can't hide them)
     // 今日へスクロール / scroll to today
@@ -2142,7 +2147,7 @@ export class GanttView extends ItemView {
       tr().optGroupLabel,
       this.groupBy,
       [["folder", tr().optGroupFolder], ["status", tr().fieldStatus], ["assignee", tr().fieldAssignee], ["tag", tr().fieldTags]],
-      (v) => { this.groupBy = v as typeof this.groupBy; this.collapsed.clear(); this.rerender(); }
+      (v) => { this.groupBy = v as typeof this.groupBy; this.collapsed.clear(); this.selectedFolder = null; this.rerender(); }
     );
     // 色分け（バーの色）はタイムラインのもの。テーブルでは出さない / colour-by is for the bars; the table view doesn't show it
     if (this.activeType() !== "table") makeSelect(
@@ -2727,6 +2732,9 @@ export class GanttView extends ItemView {
     // (3) 表の本体 / table body
     const body = grid.createDiv({ cls: "ogantt-tbody" });
     this.tbodyEl = body;
+    // 選んだフォルダが消えた（名前の変更・削除）ら、選択を外す / drop the picked folder once it is gone (renamed or deleted)
+    if (this.selectedFolder != null && !(this.app.vault.getAbstractFileByPath(this.folderPathOfKey(this.selectedFolder)) instanceof TFolder)) this.selectedFolder = null;
+    this.updateAddButtonLabel();
     for (const row of this.rows) {
       const tr = body.createDiv({ cls: "ogantt-tr" });
       tr.style.height = `${this.rowH}px`;
@@ -2736,8 +2744,16 @@ export class GanttView extends ItemView {
         const isCollapsed = row.key != null && this.collapsed.has(row.key);
         const g = tr.createDiv({ cls: "ogantt-td-group" });
         g.style.paddingLeft = `${indent}px`;
-        const chev = g.createSpan({ cls: "ogantt-chevron" });
+        const chev = g.createSpan({ cls: "ogantt-chevron is-clickable" });
         setIcon(chev, isCollapsed ? "chevron-right" : "chevron-down");
+        // 開閉はシェブロンのクリックだけ / only the chevron folds and unfolds
+        chev.addEventListener("click", (e) => {
+          e.stopPropagation(); // 行のクリック（フォルダの選択）にしない / not a row click (which picks the folder)
+          if (row.key == null) return;
+          if (this.collapsed.has(row.key)) this.collapsed.delete(row.key);
+          else this.collapsed.add(row.key);
+          void this.refresh();
+        });
         const ic = g.createSpan({ cls: "ogantt-folder-icon" });
         // タググループはタグアイコン、それ以外はフォルダ / a tag icon for tag groups, folder otherwise
         setIcon(ic, this.groupBy === "tag" ? "tag" : isCollapsed ? "folder" : "folder-open");
@@ -2755,12 +2771,16 @@ export class GanttView extends ItemView {
         } else if (this.groupBy === "tag" && row.group !== strings.noneLabel) {
           g.addEventListener("contextmenu", (e) => { e.preventDefault(); this.openColorMenu(e, "tag", row.group); });
         }
-        tr.onclick = () => {
-          if (row.key == null) return;
-          if (this.collapsed.has(row.key)) this.collapsed.delete(row.key);
-          else this.collapsed.add(row.key);
-          void this.refresh();
-        };
+        // フォルダの見出しのクリック＝新規タスクの作成先に選ぶ（もう一度押すと外す）/ clicking a folder heading picks it as the place for new tasks (click again to un-pick)
+        if (this.groupBy === "folder" && row.key != null) {
+          const key = row.key;
+          tr.dataset.folder = key;
+          if (key === this.selectedFolder) tr.addClass("is-selected");
+          tr.onclick = () => {
+            this.clearSelection(); // セルの選択から、フォルダの選択へ移る / the cursor moves from the cells to the folder
+            this.setSelectedFolder(this.selectedFolder === key ? null : key);
+          };
+        }
         // フォルダグループへドロップ＝親を解除してそのフォルダのトップレベルへ / drop onto a folder = detach + move to its top level
         if (this.groupBy === "folder" && row.key != null) {
           const dest = this.folder ? `${this.folder}/${row.key}` : row.key;
@@ -2775,6 +2795,10 @@ export class GanttView extends ItemView {
         const t = row.task!;
         tr.setAttr("data-path", t.path);
         if (t.path === this.selectedPath) tr.addClass("is-selected");
+        // タスクを押したら、フォルダの選択は外す（カーソルがタスクへ移る）/ pressing a task un-picks the folder (the cursor moves to the task)
+        tr.addEventListener("mousedown", () => {
+          if (this.selectedFolder != null) this.setSelectedFolder(null);
+        });
         // 表示中の列を順に描画 / render each visible column
         for (const col of cols) {
           if (col.kind === "name") {
@@ -3567,7 +3591,7 @@ export class GanttView extends ItemView {
     const parentFile = opts.parentPath ? this.app.vault.getAbstractFileByPath(opts.parentPath) : null;
     const parent = parentFile instanceof TFile ? parentFile : null;
     if (opts.parentPath && !parent) return;
-    const folder = parent ? (parent.parent?.path ?? this.folder) : this.folder;
+    const folder = parent ? (parent.parent?.path ?? this.folder) : this.newTaskFolder();
     let created: string | null = null;
     await this.mutate(tr().undoCreate(tr().newTaskName), [], async () => {
       const file = await createTask(this.app, folder, tr().newTaskName);
@@ -3594,6 +3618,43 @@ export class GanttView extends ItemView {
     // テーブルの最下段から作ったときは、詳細パネルを開かず、表のその場で名前を打てるようにする / made from the table's bottom row: no detail panel, the name is typed right in the table
     if (opts.inline && this.startInlineRename(created)) return;
     await this.openDetail(created, true);
+  }
+
+  // フォルダのキー（表示中フォルダからの相対）を vault のパスへ / a folder key (relative to the scoped folder) to its vault path
+  private folderPathOfKey(key: string): string {
+    return this.folder ? `${this.folder}/${key}` : key;
+  }
+
+  // 新規タスクを作るフォルダ：表で選んだフォルダ（フォルダでグループ化している表・ガントのとき）、なければ表示中のフォルダ。
+  // 作った行が見えるように、選んだフォルダとその祖先を開く
+  // where a new task goes: the folder picked in the table (table / Gantt grouped by folder), else the scoped folder.
+  // Unfolds the picked folder and its ancestors so the new row shows
+  private newTaskFolder(): string {
+    const key = this.selectedFolder;
+    if (key == null || this.activeType() === "kanban" || this.groupBy !== "folder" || this.flat) return this.folder;
+    const path = this.folderPathOfKey(key);
+    if (!(this.app.vault.getAbstractFileByPath(path) instanceof TFolder)) {
+      this.setSelectedFolder(null);
+      return this.folder;
+    }
+    const parts = key.split("/");
+    for (let i = 1; i <= parts.length; i++) this.collapsed.delete(parts.slice(0, i).join("/"));
+    return path;
+  }
+
+  // 作成先のフォルダを選ぶ・外す（見出し行の強調と「＋ 新規タスク」のツールチップを描き直しなしで更新）
+  // pick or un-pick the folder for new tasks (updates the heading highlight and the "+ New task" tooltip without a redraw)
+  private setSelectedFolder(key: string | null): void {
+    this.selectedFolder = key;
+    this.tbodyEl?.querySelectorAll<HTMLElement>(".ogantt-tr.is-group[data-folder]").forEach((el) => el.toggleClass("is-selected", key != null && el.dataset.folder === key));
+    this.updateAddButtonLabel();
+  }
+
+  // 「＋ 新規タスク」のツールチップに作成先のフォルダを出す / show the target folder in the "+ New task" tooltip
+  private updateAddButtonLabel(): void {
+    const key = this.selectedFolder;
+    const useFolder = key != null && this.activeType() !== "kanban" && this.groupBy === "folder" && !this.flat;
+    this.addBtn?.setAttr("aria-label", useFolder ? tr().newTaskInAria(key) : tr().newTaskAria);
   }
 
   // 新しい行の名前のセルを選んで、その場で名前の入力に入る。できなければ false / select the new row's name cell and start typing its name in place; false when that isn't possible
@@ -4447,7 +4508,13 @@ export class GanttView extends ItemView {
   // セル操作のキーを受けてよい状況か：このビューが前面で、セルが選ばれていて、文字入力中ではない
   // whether cell keys apply now: this view is in front, cells are selected, and no text is being typed
   private cellKeysActive(): boolean {
-    if (!this.cellSel || this.activeType() === "kanban") return false;
+    return !!this.cellSel && this.viewKeysActive();
+  }
+
+  // 表のキーを受けてよい状況か：このビュー（カンバン以外）が前面で、文字入力中ではない
+  // whether table keys apply now: this view (not the Kanban) is in front and no text is being typed
+  private viewKeysActive(): boolean {
+    if (this.activeType() === "kanban") return false;
     if (this.app.workspace.getActiveViewOfType(GanttView) !== this) return false;
     const ae = activeDocument.activeElement as HTMLElement | null;
     if (!ae || ae === activeDocument.body) return true;
@@ -4456,6 +4523,11 @@ export class GanttView extends ItemView {
   }
 
   private onCellKey(e: KeyboardEvent): void {
+    // セルを選んでいないときの Esc＝フォルダの選択を外す / Esc with no cells selected un-picks the folder
+    if (e.key === "Escape" && !this.cellSel && this.selectedFolder != null && this.viewKeysActive()) {
+      this.setSelectedFolder(null);
+      return;
+    }
     if (!this.cellKeysActive() || e.ctrlKey || e.metaKey || e.altKey) return;
     const arrows: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
     const step = arrows[e.key] ?? (e.key === "Tab" ? [0, e.shiftKey ? -1 : 1] : undefined);
