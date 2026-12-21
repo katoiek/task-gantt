@@ -45,6 +45,8 @@ interface Strings {
   newTaskMoreAria: string; // 「＋ 新規タスク」の ▾ / the "+ New task" ▾
   newSubtaskOf: (task: string) => string; // 選んだタスクのサブタスクとして追加 / add as a subtask of the selected task
   newSubtaskPick: string; // タスクを選んでいないとき（無効）/ with no task selected (disabled)
+  newSiblingOf: (parent: string) => string; // 選んだタスクと同じ親の下に追加 / add under the selected task's parent
+  newSiblingPick: string; // サブタスクを選んでいないとき（無効）/ with no subtask selected (disabled)
   today: string;
   // 表示オプション / view options
   optGroupLabel: string;
@@ -377,6 +379,8 @@ const STRINGS: Record<Lang, Strings> = {
     newTaskMoreAria: "追加の方法を選ぶ",
     newSubtaskOf: (t) => `「${t}」のサブタスクを追加`,
     newSubtaskPick: "サブタスクを追加（先にタスクを選ぶ）",
+    newSiblingOf: (p) => `同じ親「${p}」の下に追加`,
+    newSiblingPick: "同じ親の下に追加（サブタスクを選んだとき）",
     today: "今日",
     optGroupLabel: "グループ",
     optGroupFolder: "フォルダ",
@@ -689,6 +693,8 @@ const STRINGS: Record<Lang, Strings> = {
     newTaskMoreAria: "More ways to add",
     newSubtaskOf: (t) => `Add subtask of "${t}"`,
     newSubtaskPick: "Add subtask (select a task first)",
+    newSiblingOf: (p) => `Add under the same parent "${p}"`,
+    newSiblingPick: "Add under the same parent (select a subtask first)",
     today: "Today",
     optGroupLabel: "Group",
     optGroupFolder: "Folder",
@@ -1001,6 +1007,8 @@ const STRINGS: Record<Lang, Strings> = {
     newTaskMoreAria: "更多添加方式",
     newSubtaskOf: (t) => `为“${t}”添加子任务`,
     newSubtaskPick: "添加子任务（请先选择任务）",
+    newSiblingOf: (p) => `在同一父任务“${p}”下添加`,
+    newSiblingPick: "在同一父任务下添加（请先选择子任务）",
     today: "今天",
     optGroupLabel: "分组",
     optGroupFolder: "文件夹",
@@ -1313,6 +1321,8 @@ const STRINGS: Record<Lang, Strings> = {
     newTaskMoreAria: "更多新增方式",
     newSubtaskOf: (t) => `為「${t}」新增子任務`,
     newSubtaskPick: "新增子任務（請先選取任務）",
+    newSiblingOf: (p) => `在同一父任務「${p}」下新增`,
+    newSiblingPick: "在同一父任務下新增（請先選取子任務）",
     today: "今天",
     optGroupLabel: "分組",
     optGroupFolder: "資料夾",
@@ -1625,6 +1635,8 @@ const STRINGS: Record<Lang, Strings> = {
     newTaskMoreAria: "다른 추가 방법",
     newSubtaskOf: (t) => `"${t}"의 하위 작업 추가`,
     newSubtaskPick: "하위 작업 추가 (먼저 작업 선택)",
+    newSiblingOf: (p) => `같은 상위 작업 "${p}" 아래에 추가`,
+    newSiblingPick: "같은 상위 작업 아래에 추가 (먼저 하위 작업 선택)",
     today: "오늘",
     optGroupLabel: "그룹",
     optGroupFolder: "폴더",
@@ -1937,6 +1949,8 @@ const STRINGS: Record<Lang, Strings> = {
     newTaskMoreAria: "Autres façons d’ajouter",
     newSubtaskOf: (t) => `Ajouter une sous-tâche à « ${t} »`,
     newSubtaskPick: "Ajouter une sous-tâche (sélectionnez d’abord une tâche)",
+    newSiblingOf: (p) => `Ajouter sous le même parent « ${p} »`,
+    newSiblingPick: "Ajouter sous le même parent (sélectionnez d’abord une sous-tâche)",
     today: "Aujourd'hui",
     optGroupLabel: "Grouper",
     optGroupFolder: "Dossier",
@@ -2249,6 +2263,8 @@ const STRINGS: Record<Lang, Strings> = {
     newTaskMoreAria: "Más formas de añadir",
     newSubtaskOf: (t) => `Añadir subtarea a «${t}»`,
     newSubtaskPick: "Añadir subtarea (primero selecciona una tarea)",
+    newSiblingOf: (p) => `Añadir bajo el mismo padre «${p}»`,
+    newSiblingPick: "Añadir bajo el mismo padre (primero selecciona una subtarea)",
     today: "Hoy",
     optGroupLabel: "Agrupar",
     optGroupFolder: "Carpeta",
@@ -2561,6 +2577,8 @@ const STRINGS: Record<Lang, Strings> = {
     newTaskMoreAria: "Другие способы добавить",
     newSubtaskOf: (t) => `Добавить подзадачу к «${t}»`,
     newSubtaskPick: "Добавить подзадачу (сначала выберите задачу)",
+    newSiblingOf: (p) => `Добавить под тем же родителем «${p}»`,
+    newSiblingPick: "Добавить под тем же родителем (сначала выберите подзадачу)",
     today: "Сегодня",
     optGroupLabel: "Группировка",
     optGroupFolder: "Папка",

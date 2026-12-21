@@ -3674,13 +3674,20 @@ export class GanttView extends ItemView {
     return path;
   }
 
-  // 「＋ 新規タスク」の ▾：作成先のフォルダに追加、または、カーソルのタスクのサブタスクとして追加
-  // the "+ New task" ▾: add into the target folder, or as a subtask of the task under the cursor
+  // 「＋ 新規タスク」の ▾：作成先のフォルダに追加、カーソルのタスクと同じ親の下に追加（兄弟）、または、カーソルのタスクのサブタスクとして追加
+  // the "+ New task" ▾: add into the target folder, under the same parent as the task under the cursor (a sibling), or as its subtask
   private openNewTaskMenu(anchor: HTMLElement): void {
     const menu = new Menu();
     const name = this.newTaskTargetName(this.newTaskTarget());
     menu.addItem((it) => it.setTitle(name ? tr().newTaskInAria(name) : tr().newTaskAria).setIcon("plus").onClick(() => void this.createNewTask()));
     const cur = this.cursorTask();
+    // 同じ親の下：カーソルのタスクがサブタスクのときだけ（親が見つからなければ押せない）/ under the same parent: only when the cursor's task is a subtask (disabled when its parent can't be found)
+    const parent = cur?.parent ? this.tasks.find((t) => t.path === cur.parent) ?? null : null;
+    menu.addItem((it) => {
+      it.setTitle(parent ? tr().newSiblingOf(parent.name) : tr().newSiblingPick).setIcon("list-tree");
+      if (parent) it.onClick(() => void this.createTaskWith({ parentPath: parent.path }));
+      else it.setDisabled(true);
+    });
     menu.addItem((it) => {
       it.setTitle(cur ? tr().newSubtaskOf(cur.name) : tr().newSubtaskPick).setIcon("corner-down-right");
       if (cur) it.onClick(() => void this.createTaskWith({ parentPath: cur.path }));

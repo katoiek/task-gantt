@@ -197,7 +197,9 @@ Press **＋ New task** to create a dated note in the current folder and rename i
 
 To create the task in a subfolder, **click that folder's heading** in the table (Gantt or Table view, grouped by folder) — it is highlighted, and **＋ New task** (and the table's **＋ Add task** row) then creates the task there. Click the heading again or press **Esc** to go back to the board's folder. A folder opens and closes only from its **chevron** (▼ / ▶), so picking it doesn't fold it.
 
-With a **task selected** in the table, **＋ New task** creates the new task in **that task's folder**. To make it a **subtask** of the selected task instead, open the **▾** next to **＋ New task** and choose **Add subtask of "…"**. The button's tooltip always names the folder the task will go to.
+With a **task selected** in the table, **＋ New task** creates the new task in **that task's folder**. To make it a **subtask** of the selected task instead, open the **▾** next to **＋ New task** and choose **Add subtask of "…"**; when the selected task is itself a subtask, **Add under the same parent "…"** creates a sibling of it. The button's tooltip always names the folder the task will go to.
+
+![The ▾ next to "+ New task": add in the folder, under the same parent, or as a subtask of the selected task](docs/images/new-task-menu-en.png)
 
 A new task gets today as both its start and due date by default. Under **Settings → Task Gantt Board → Task creation**, **Dates of a new task** can be switched to **Backlog (no dates)**, which creates the note with no dates so you can schedule it later.
 
@@ -581,7 +583,9 @@ Wrike のボードビューのように、ボードのタスクを、**ステー
 
 サブフォルダにタスクを作るときは、表（ガント・テーブルビュー、フォルダでグループ化）で、**そのフォルダの見出しをクリック**します。見出しが強調され、**＋ 新規タスク**（とテーブルの **＋ タスクを追加** の行）で、そのフォルダにタスクを作ります。もう一度見出しをクリックするか **Esc** を押すと、ボードのフォルダに戻ります。フォルダの開閉は、**シェブロン**（▼ / ▶）のクリックだけで行うので、選んでも折りたたまれません。
 
-表で**タスクを選んでいる**ときは、**＋ 新規タスク**で、**そのタスクと同じフォルダ**に作ります。選んだタスクの**サブタスク**として作るときは、**＋ 新規タスク**の右の **▾** から **「…」のサブタスクを追加**を選びます。作成先のフォルダは、ボタンのツールチップに表示されます。
+表で**タスクを選んでいる**ときは、**＋ 新規タスク**で、**そのタスクと同じフォルダ**に作ります。選んだタスクの**サブタスク**として作るときは、**＋ 新規タスク**の右の **▾** から **「…」のサブタスクを追加**を選びます。選んだタスクがサブタスクのときは、**同じ親「…」の下に追加**で、その兄弟として作れます。作成先のフォルダは、ボタンのツールチップに表示されます。
+
+![「＋ 新規タスク」の ▾：フォルダに追加・同じ親の下に追加・選んだタスクのサブタスクを追加](docs/images/new-task-menu-ja.png)
 
 新規タスクは、既定で開始・期限とも作成日（今日）になります。**設定 → Task Gantt Board → タスク作成時の設定**の**新規タスクの日付**を**バックログ（日付なし）**に切り替えると、日付を入れずにノートを作り、あとからスケジュールできます。
 
