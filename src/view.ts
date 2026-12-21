@@ -2055,12 +2055,18 @@ export class GanttView extends ItemView {
     bar.createSpan({ cls: "ogantt-kanban-only ogantt-toolbar-sep" }); // カンバン専用ボタンとタイトルの区切り線 / a divider between the Kanban-only buttons and the title
     bar.createSpan({ cls: "ogantt-title", text: this.plugin.settings.rootFolder || "(vault root)" });
     // 新規タスク追加（アイコン＋ラベル）/ add a new task (icon + label)
-    const add = bar.createEl("button", { cls: "ogantt-add" });
+    // 右の ▾ で、追加の方法（選んだタスクのサブタスクとして、など）を選ぶ / the ▾ on its right offers the other ways (as a subtask of the selected task, …)
+    const addGroup = bar.createDiv({ cls: "ogantt-add-group" });
+    const add = addGroup.createEl("button", { cls: "ogantt-add" });
     setIcon(add, "plus");
     add.createSpan({ cls: "ogantt-add-label", text: tr().newTaskName });
     add.setAttr("aria-label", tr().newTaskAria);
     add.onclick = () => void this.createNewTask();
     this.addBtn = add;
+    const addMore = addGroup.createEl("button", { cls: "ogantt-add-more ogantt-nokanban" });
+    setIcon(addMore, "chevron-down");
+    addMore.setAttr("aria-label", tr().newTaskMoreAria);
+    addMore.onclick = () => this.openNewTaskMenu(addMore);
     // 以降のコントロールは「＋」の右に左詰めで並べる（詳細パネルで隠れないように）
     // keep the following controls left-packed next to "+" (so the detail panel can't hide them)
     // 今日へスクロール / scroll to today
@@ -2795,7 +2801,8 @@ export class GanttView extends ItemView {
         const t = row.task!;
         tr.setAttr("data-path", t.path);
         if (t.path === this.selectedPath) tr.addClass("is-selected");
-        // タスクを押したら、フォルダの選択は外す（カーソルがタスクへ移る）/ pressing a task un-picks the folder (the cursor moves to the task)
+        // タスクを押したら、フォルダの選択は外す（カーソルがタスクへ移り、新規タスクはそのタスクと同じフォルダに作る）
+        // pressing a task un-picks the folder (the cursor moves to the task, and new tasks go into that task's folder)
         tr.addEventListener("mousedown", () => {
           if (this.selectedFolder != null) this.setSelectedFolder(null);
         });
@@ -2874,6 +2881,8 @@ export class GanttView extends ItemView {
       addRow.style.height = `${this.rowH}px`;
       setIcon(addRow.createSpan({ cls: "ogantt-opt-ico" }), "plus");
       addRow.createSpan({ text: strings.kanbanAddTask });
+      // 押してもセルの選択（カーソル）を外さない＝カーソルのタスクと同じフォルダに作れる / pressing it keeps the cell cursor, so the task can go into the cursor task's folder
+      addRow.addEventListener("mousedown", (e) => e.stopPropagation());
       addRow.onclick = () => void this.createTaskWith({ inline: true });
       return;
     }
@@ -3613,7 +3622,11 @@ export class GanttView extends ItemView {
       return { created: [file.path] };
     });
     if (!created) return;
-    if (parent) this.kanbanExpanded.add(parent.path); // 作ったサブタスクが見えるように、親のカードを開く / open the parent's card so the new subtask shows
+    if (parent) {
+      // 作ったサブタスクが見えるように、親のカードと表の行を開く / open the parent's card and table row so the new subtask shows
+      this.kanbanExpanded.add(parent.path);
+      this.collapsed.delete(parent.path);
+    }
     await this.refresh();
     // テーブルの最下段から作ったときは、詳細パネルを開かず、表のその場で名前を打てるようにする / made from the table's bottom row: no detail panel, the name is typed right in the table
     if (opts.inline && this.startInlineRename(created)) return;
@@ -3625,21 +3638,56 @@ export class GanttView extends ItemView {
     return this.folder ? `${this.folder}/${key}` : key;
   }
 
-  // 新規タスクを作るフォルダ：表で選んだフォルダ（フォルダでグループ化している表・ガントのとき）、なければ表示中のフォルダ。
-  // 作った行が見えるように、選んだフォルダとその祖先を開く
-  // where a new task goes: the folder picked in the table (table / Gantt grouped by folder), else the scoped folder.
-  // Unfolds the picked folder and its ancestors so the new row shows
-  private newTaskFolder(): string {
+  // 表のカーソルがあるタスク（セルを選んでいるとき。カンバンでは無し）/ the task under the table's cursor (with cells selected; none in the Kanban)
+  private cursorTask(): Task | null {
+    if (!this.cellSel || this.activeType() === "kanban") return null;
+    const path = this.cellSel.focus.path;
+    return this.tasks.find((t) => t.path === path) ?? null;
+  }
+
+  // 新規タスクの作成先（vault のパス）：表のカーソルのタスクと同じフォルダ、表で選んだフォルダ（フォルダでグループ化しているとき）、なければ表示中のフォルダ
+  // where a new task goes (a vault path): the folder of the task under the table's cursor, the folder picked in the table (grouped by folder), else the scoped folder
+  private newTaskTarget(): string {
+    if (this.activeType() === "kanban") return this.folder;
+    const cur = this.cursorTask();
+    if (cur) return this.taskFolder(cur.path);
     const key = this.selectedFolder;
-    if (key == null || this.activeType() === "kanban" || this.groupBy !== "folder" || this.flat) return this.folder;
+    if (key == null || this.groupBy !== "folder" || this.flat) return this.folder;
     const path = this.folderPathOfKey(key);
-    if (!(this.app.vault.getAbstractFileByPath(path) instanceof TFolder)) {
-      this.setSelectedFolder(null);
-      return this.folder;
+    return this.app.vault.getAbstractFileByPath(path) instanceof TFolder ? path : this.folder;
+  }
+
+  // 作成先の、表示中フォルダからの相対の名前（表示中フォルダそのものなら null）/ the target's name relative to the scoped folder (null for the scoped folder itself)
+  private newTaskTargetName(path: string): string | null {
+    if (path === this.folder) return null;
+    return this.folder && path.startsWith(this.folder + "/") ? path.slice(this.folder.length + 1) : path;
+  }
+
+  // 新規タスクを作るフォルダ。作った行が見えるように、そのフォルダと祖先を開く / the folder for a new task; unfolds it and its ancestors so the new row shows
+  private newTaskFolder(): string {
+    const path = this.newTaskTarget();
+    const key = this.newTaskTargetName(path);
+    if (key) {
+      const parts = key.split("/");
+      for (let i = 1; i <= parts.length; i++) this.collapsed.delete(parts.slice(0, i).join("/"));
     }
-    const parts = key.split("/");
-    for (let i = 1; i <= parts.length; i++) this.collapsed.delete(parts.slice(0, i).join("/"));
     return path;
+  }
+
+  // 「＋ 新規タスク」の ▾：作成先のフォルダに追加、または、カーソルのタスクのサブタスクとして追加
+  // the "+ New task" ▾: add into the target folder, or as a subtask of the task under the cursor
+  private openNewTaskMenu(anchor: HTMLElement): void {
+    const menu = new Menu();
+    const name = this.newTaskTargetName(this.newTaskTarget());
+    menu.addItem((it) => it.setTitle(name ? tr().newTaskInAria(name) : tr().newTaskAria).setIcon("plus").onClick(() => void this.createNewTask()));
+    const cur = this.cursorTask();
+    menu.addItem((it) => {
+      it.setTitle(cur ? tr().newSubtaskOf(cur.name) : tr().newSubtaskPick).setIcon("corner-down-right");
+      if (cur) it.onClick(() => void this.createTaskWith({ parentPath: cur.path }));
+      else it.setDisabled(true);
+    });
+    const r = anchor.getBoundingClientRect();
+    menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
   }
 
   // 作成先のフォルダを選ぶ・外す（見出し行の強調と「＋ 新規タスク」のツールチップを描き直しなしで更新）
@@ -3652,9 +3700,8 @@ export class GanttView extends ItemView {
 
   // 「＋ 新規タスク」のツールチップに作成先のフォルダを出す / show the target folder in the "+ New task" tooltip
   private updateAddButtonLabel(): void {
-    const key = this.selectedFolder;
-    const useFolder = key != null && this.activeType() !== "kanban" && this.groupBy === "folder" && !this.flat;
-    this.addBtn?.setAttr("aria-label", useFolder ? tr().newTaskInAria(key) : tr().newTaskAria);
+    const name = this.newTaskTargetName(this.newTaskTarget());
+    this.addBtn?.setAttr("aria-label", name ? tr().newTaskInAria(name) : tr().newTaskAria);
   }
 
   // 新しい行の名前のセルを選んで、その場で名前の入力に入る。できなければ false / select the new row's name cell and start typing its name in place; false when that isn't possible
@@ -4426,6 +4473,7 @@ export class GanttView extends ItemView {
 
   // 選択の見た目：範囲の外枠と、右下のフィルハンドル / the selection's look: the outline of the range and the fill handle at its bottom-right
   private paintSelection(): void {
+    this.updateAddButtonLabel(); // カーソルのタスクで作成先が変わる / the cursor's task decides where new tasks go
     const body = this.tbodyEl;
     if (!body) return;
     body.querySelectorAll(".is-cell-sel").forEach((el) => el.removeClasses(["is-cell-sel", "is-sel-t", "is-sel-b", "is-sel-l", "is-sel-r"]));

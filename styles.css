@@ -45,6 +45,29 @@
 .ogantt-add-label {
   font-size: 0.9em;
 }
+/* 「＋ 新規タスク」と ▾ をつなげた分割ボタン / "+ New task" joined with its ▾ (a split button) */
+.ogantt-add-group {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 1px;
+}
+.ogantt-add-group .ogantt-add {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.ogantt-add-group .ogantt-add-more {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  padding: 0 4px;
+}
+.ogantt-add-more .svg-icon {
+  width: 14px;
+  height: 14px;
+}
+/* カンバンには ▾ が無いので、角を丸いまま / the Kanban has no ▾, so keep the corners round */
+.is-kanban .ogantt-add-group .ogantt-add {
+  border-radius: var(--button-radius);
+}
 .ogantt-empty {
   padding: 24px;
   color: var(--text-muted);

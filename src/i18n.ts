@@ -42,6 +42,9 @@ interface Strings {
   reloadAria: string;
   newTaskAria: string;
   newTaskInAria: (folder: string) => string; // 作成先のフォルダを選んでいるとき / with a folder picked for new tasks
+  newTaskMoreAria: string; // 「＋ 新規タスク」の ▾ / the "+ New task" ▾
+  newSubtaskOf: (task: string) => string; // 選んだタスクのサブタスクとして追加 / add as a subtask of the selected task
+  newSubtaskPick: string; // タスクを選んでいないとき（無効）/ with no task selected (disabled)
   today: string;
   // 表示オプション / view options
   optGroupLabel: string;
@@ -371,6 +374,9 @@ const STRINGS: Record<Lang, Strings> = {
     reloadAria: "再読み込み",
     newTaskAria: "タスクを追加",
     newTaskInAria: (f) => `「${f}」にタスクを追加`,
+    newTaskMoreAria: "追加の方法を選ぶ",
+    newSubtaskOf: (t) => `「${t}」のサブタスクを追加`,
+    newSubtaskPick: "サブタスクを追加（先にタスクを選ぶ）",
     today: "今日",
     optGroupLabel: "グループ",
     optGroupFolder: "フォルダ",
@@ -680,6 +686,9 @@ const STRINGS: Record<Lang, Strings> = {
     reloadAria: "Reload",
     newTaskAria: "Add task",
     newTaskInAria: (f) => `Add task in "${f}"`,
+    newTaskMoreAria: "More ways to add",
+    newSubtaskOf: (t) => `Add subtask of "${t}"`,
+    newSubtaskPick: "Add subtask (select a task first)",
     today: "Today",
     optGroupLabel: "Group",
     optGroupFolder: "Folder",
@@ -989,6 +998,9 @@ const STRINGS: Record<Lang, Strings> = {
     reloadAria: "重新加载",
     newTaskAria: "添加任务",
     newTaskInAria: (f) => `在“${f}”中添加任务`,
+    newTaskMoreAria: "更多添加方式",
+    newSubtaskOf: (t) => `为“${t}”添加子任务`,
+    newSubtaskPick: "添加子任务（请先选择任务）",
     today: "今天",
     optGroupLabel: "分组",
     optGroupFolder: "文件夹",
@@ -1298,6 +1310,9 @@ const STRINGS: Record<Lang, Strings> = {
     reloadAria: "重新載入",
     newTaskAria: "新增任務",
     newTaskInAria: (f) => `在「${f}」中新增任務`,
+    newTaskMoreAria: "更多新增方式",
+    newSubtaskOf: (t) => `為「${t}」新增子任務`,
+    newSubtaskPick: "新增子任務（請先選取任務）",
     today: "今天",
     optGroupLabel: "分組",
     optGroupFolder: "資料夾",
@@ -1607,6 +1622,9 @@ const STRINGS: Record<Lang, Strings> = {
     reloadAria: "새로 고침",
     newTaskAria: "작업 추가",
     newTaskInAria: (f) => `"${f}"에 작업 추가`,
+    newTaskMoreAria: "다른 추가 방법",
+    newSubtaskOf: (t) => `"${t}"의 하위 작업 추가`,
+    newSubtaskPick: "하위 작업 추가 (먼저 작업 선택)",
     today: "오늘",
     optGroupLabel: "그룹",
     optGroupFolder: "폴더",
@@ -1916,6 +1934,9 @@ const STRINGS: Record<Lang, Strings> = {
     reloadAria: "Recharger",
     newTaskAria: "Ajouter une tâche",
     newTaskInAria: (f) => `Ajouter une tâche dans « ${f} »`,
+    newTaskMoreAria: "Autres façons d’ajouter",
+    newSubtaskOf: (t) => `Ajouter une sous-tâche à « ${t} »`,
+    newSubtaskPick: "Ajouter une sous-tâche (sélectionnez d’abord une tâche)",
     today: "Aujourd'hui",
     optGroupLabel: "Grouper",
     optGroupFolder: "Dossier",
@@ -2225,6 +2246,9 @@ const STRINGS: Record<Lang, Strings> = {
     reloadAria: "Recargar",
     newTaskAria: "Añadir tarea",
     newTaskInAria: (f) => `Añadir tarea en «${f}»`,
+    newTaskMoreAria: "Más formas de añadir",
+    newSubtaskOf: (t) => `Añadir subtarea a «${t}»`,
+    newSubtaskPick: "Añadir subtarea (primero selecciona una tarea)",
     today: "Hoy",
     optGroupLabel: "Agrupar",
     optGroupFolder: "Carpeta",
@@ -2534,6 +2558,9 @@ const STRINGS: Record<Lang, Strings> = {
     reloadAria: "Обновить",
     newTaskAria: "Добавить задачу",
     newTaskInAria: (f) => `Добавить задачу в «${f}»`,
+    newTaskMoreAria: "Другие способы добавить",
+    newSubtaskOf: (t) => `Добавить подзадачу к «${t}»`,
+    newSubtaskPick: "Добавить подзадачу (сначала выберите задачу)",
     today: "Сегодня",
     optGroupLabel: "Группировка",
     optGroupFolder: "Папка",

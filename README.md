@@ -195,7 +195,9 @@ Every tag starts from a single **Default tag color** — Obsidian's own tag colo
 
 Press **＋ New task** to create a dated note in the current folder and rename it immediately. You don't have to start there, though: every note inside the target folder already appears as a row — **including notes with no dates yet** — so you can also click an existing note and set **Start** / **Due** in the detail panel to turn it into a scheduled task. Empty cells are double-click editable too, so you can fill a blank value straight from the table.
 
-To create the task in a subfolder, **click that folder's heading** in the table (Gantt or Table view, grouped by folder) — it is highlighted, and **＋ New task** (and the table's **＋ Add task** row) then creates the task there. Click the heading again or press **Esc** to go back to the board's folder; clicking a task does the same. A folder opens and closes only from its **chevron** (▼ / ▶), so picking it doesn't fold it.
+To create the task in a subfolder, **click that folder's heading** in the table (Gantt or Table view, grouped by folder) — it is highlighted, and **＋ New task** (and the table's **＋ Add task** row) then creates the task there. Click the heading again or press **Esc** to go back to the board's folder. A folder opens and closes only from its **chevron** (▼ / ▶), so picking it doesn't fold it.
+
+With a **task selected** in the table, **＋ New task** creates the new task in **that task's folder**. To make it a **subtask** of the selected task instead, open the **▾** next to **＋ New task** and choose **Add subtask of "…"**. The button's tooltip always names the folder the task will go to.
 
 A new task gets today as both its start and due date by default. Under **Settings → Task Gantt Board → Task creation**, **Dates of a new task** can be switched to **Backlog (no dates)**, which creates the note with no dates so you can schedule it later.
 
@@ -577,7 +579,9 @@ Wrike のボードビューのように、ボードのタスクを、**ステー
 
 **＋ 新規タスク**で現在のフォルダに日付付きノートを作り、すぐ名前を付けられます。もちろんそこから始める必要はありません。対象フォルダ内のノートは、**まだ日付が無いものも含めて**そのまま行として表示されるので、既存ノートをクリックして詳細パネルで **開始 / 期限** を入力すれば、そのままスケジュール付きタスクになります。各セルは**値が空のままでもダブルクリックで編集できる**ので、表から直接入力しても構いません。
 
-サブフォルダにタスクを作るときは、表（ガント・テーブルビュー、フォルダでグループ化）で、**そのフォルダの見出しをクリック**します。見出しが強調され、**＋ 新規タスク**（とテーブルの **＋ タスクを追加** の行）で、そのフォルダにタスクを作ります。もう一度見出しをクリックするか **Esc** を押すと、ボードのフォルダに戻ります（タスクをクリックしても戻ります）。フォルダの開閉は、**シェブロン**（▼ / ▶）のクリックだけで行うので、選んでも折りたたまれません。
+サブフォルダにタスクを作るときは、表（ガント・テーブルビュー、フォルダでグループ化）で、**そのフォルダの見出しをクリック**します。見出しが強調され、**＋ 新規タスク**（とテーブルの **＋ タスクを追加** の行）で、そのフォルダにタスクを作ります。もう一度見出しをクリックするか **Esc** を押すと、ボードのフォルダに戻ります。フォルダの開閉は、**シェブロン**（▼ / ▶）のクリックだけで行うので、選んでも折りたたまれません。
+
+表で**タスクを選んでいる**ときは、**＋ 新規タスク**で、**そのタスクと同じフォルダ**に作ります。選んだタスクの**サブタスク**として作るときは、**＋ 新規タスク**の右の **▾** から **「…」のサブタスクを追加**を選びます。作成先のフォルダは、ボタンのツールチップに表示されます。
 
 新規タスクは、既定で開始・期限とも作成日（今日）になります。**設定 → Task Gantt Board → タスク作成時の設定**の**新規タスクの日付**を**バックログ（日付なし）**に切り替えると、日付を入れずにノートを作り、あとからスケジュールできます。
 
