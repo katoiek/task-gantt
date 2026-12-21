@@ -12,7 +12,7 @@ export type ViewType = "gantt" | "kanban" | "table";
 // what one view holds; the screen reads and writes this object directly (no copy)
 export interface ViewConfig {
   groupBy: "folder" | "status" | "assignee" | "tag";
-  colorBy: "status" | "assignee";
+  colorBy: "status" | "assignee" | "tag" | "folder";
   flat: boolean;
   rollup: boolean;
   showEmptyFolders: boolean;

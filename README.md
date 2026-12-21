@@ -38,9 +38,24 @@ An options row above the table shapes how the board is displayed. The on/off dis
 
 ![The Display menu: checkboxes for the display toggles](docs/images/display-menu-en.png)
 
-**Group by** folder, status, or assignee, and **color by** status or assignee (with a legend):
+**Group by** folder, status, assignee, or tag, and **color by** status, assignee, tag, or folder (with a legend):
 
 ![Grouping and color-by options with a legend](docs/images/grouping-en.png)
+
+Coloring by **tag** or **folder** paints each bar with the tag and folder colors (right-click a tag or folder heading, or a legend chip, to change one). When a task has more than one candidate, the color is chosen in this order:
+
+- **Tag**
+  1. The first of the task's tags that has a **color of its own** (set in **Settings → Tag colors** or from a right-click)
+  2. Otherwise, the **first tag**'s color (the default tag color)
+  3. No tags: a neutral gray-blue
+- **Folder**
+  1. The **nearest folder** up the chain (its own folder, then its parent, …) that has a **color set**
+  2. Otherwise, its own folder's **automatic color** (the same as the heading's folder icon)
+  3. Directly in the board's folder: a neutral gray-blue
+
+For example, a task tagged `#A` (no color of its own) and `#B` (green) is drawn green, while a task tagged `#A` and `#C` (neither with a color) takes `#A`'s color.
+
+![Color by tag: the bars take the colored tag (B) over the uncolored one (A)](docs/images/color-by-tag-en.png)
 
 **Sort** by clicking a column header; click it again to flip ascending/descending (↑/↓):
 
@@ -425,9 +440,24 @@ UI 表示は Obsidian の表示言語に追従します。対応言語：英語�
 
 ![表示メニュー：表示の入り切りのチェックボックス](docs/images/display-menu-ja.png)
 
-**グループ化**（フォルダ／ステータス／担当者）と**色分け**（ステータス／担当者・凡例付き）：
+**グループ化**（フォルダ／ステータス／担当者／タグ）と**色分け**（ステータス／担当者／タグ／フォルダ・凡例付き）：
 
 ![グループ化と色分けのオプション（凡例付き）](docs/images/grouping-ja.png)
+
+**タグ**・**フォルダ**で色分けすると、タグの色・フォルダの色でバーを塗ります（色は、タグやフォルダの見出し、または凡例のチップを右クリックして変えられます）。候補が複数あるときは、次の優先順位で色を決めます。
+
+- **タグ**
+  1. タスクのタグのうち、**個別の色を付けたタグ**の最初のもの（**設定 → タグの色**、または右クリックで付けた色）
+  2. なければ、**最初のタグ**の色（タグの既定色）
+  3. タグがないタスクは、灰青色
+- **フォルダ**
+  1. **近いフォルダ**から順に（自分のフォルダ → その親 → …）、**色を指定したフォルダ**の色
+  2. どこにも指定がなければ、自分のフォルダの**自動の色**（見出しのフォルダアイコンと同じ色）
+  3. ボードのフォルダ直下のタスクは、灰青色
+
+たとえば、`#A`（個別の色なし）と `#B`（緑）が付いたタスクは緑に、`#A` と `#C`（どちらも色なし）が付いたタスクは `#A` の色になります。
+
+![タグで色分け：色を付けたタグ（B）が、色のないタグ（A）より優先される](docs/images/color-by-tag-ja.png)
 
 **ソート**は列ヘッダをクリック。もう一度クリックで昇順／降順を切替（↑/↓）：
 

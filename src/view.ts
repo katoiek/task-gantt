@@ -72,7 +72,7 @@ const BAR_PAD = 5; // バーの上下余白 / vertical padding inside a row
 const RESIZE_EDGE = 8; // バー端リサイズの当たり幅 / edge-resize hit width
 const MIN_PPD = 2; // Fit 時の最小 1 日幅（これ未満は横スクロール）/ minimum px/day in Fit mode
 const FIT_SCROLLBAR_PAD = 16; // 縦スクロールバー分の余白 / room for the vertical scrollbar
-const FALLBACK_BAR = "#7c8db5"; // ステータス/担当者が未設定のときのバー色 / bar color when status/assignee is unset
+const FALLBACK_BAR = "#7c8db5"; // ステータス・担当者・タグ・フォルダが無いときのバー色 / bar color when the status, assignee, tag or folder is missing
 
 const MAX_INDENT_DEPTH = 8; // インデントの段数上限（論理ツリーは無制限）/ visual indent cap (the tree itself is unlimited)
 
@@ -2160,7 +2160,7 @@ export class GanttView extends ItemView {
       "palette",
       tr().optColorLabel,
       this.colorBy,
-      [["status", tr().fieldStatus], ["assignee", tr().fieldAssignee]],
+      [["status", tr().fieldStatus], ["assignee", tr().fieldAssignee], ["tag", tr().fieldTags], ["folder", tr().optGroupFolder]],
       (v) => { this.colorBy = v as typeof this.colorBy; this.rerender(); }
     );
 
@@ -2181,17 +2181,69 @@ export class GanttView extends ItemView {
       // テーブルに色分けは無い / no colour basis in the table view
     } else if (this.colorBy === "status") {
       for (const s of statuses) this.legendChip(legend, s.color, s.label);
+    } else if (this.colorBy === "tag") {
+      // 使われているタグと、その色。右クリックで色を変える / the tags in use and their colours; right-click to change one
+      const tags = [...new Set(this.tasks.flatMap((t) => t.tags))].sort((a, b) => a.localeCompare(b));
+      for (const tag of tags) {
+        const chip = this.legendChip(legend, this.tagColor(tag), `#${tag}`);
+        chip.addEventListener("contextmenu", (e) => { e.preventDefault(); this.openColorMenu(e, "tag", tag); });
+      }
+      if (this.tasks.some((t) => !t.tags.length)) this.legendChip(legend, FALLBACK_BAR, none);
+    } else if (this.colorBy === "folder") {
+      // 使われているフォルダと、そのバーの色。右クリックでそのフォルダの色を変える / the folders in use and their bars' colour; right-click to change that folder's colour
+      const folders = [...new Set(this.tasks.map((t) => t.folder).filter((f) => !!f))].sort((a, b) => a.localeCompare(b));
+      for (const f of folders) {
+        const chip = this.legendChip(legend, this.folderBarColor(f) ?? FALLBACK_BAR, f);
+        const name = f.split("/").pop() ?? f;
+        chip.addEventListener("contextmenu", (e) => { e.preventDefault(); this.openColorMenu(e, "folder", name); });
+      }
+      if (this.tasks.some((t) => !t.folder)) this.legendChip(legend, FALLBACK_BAR, tr().kanbanLaneRoot);
     } else {
       for (const a of assignees) this.legendChip(legend, hashColor(a), linkLabel(a));
       if (this.tasks.some((t) => !t.assignee)) this.legendChip(legend, FALLBACK_BAR, none);
     }
   }
 
-  private legendChip(parent: HTMLElement, color: string, label: string): void {
+  // バーの色（色分けの基準による）/ a bar's colour, by the colour basis
+  private barColor(t: Task, statusColor: Map<string, string>): string {
+    switch (this.colorBy) {
+      case "assignee":
+        return t.assignee ? hashColor(t.assignee) : FALLBACK_BAR;
+      case "tag":
+        return this.taskTagColor(t) ?? FALLBACK_BAR;
+      case "folder":
+        return this.folderBarColor(t.folder) ?? FALLBACK_BAR;
+      default:
+        return (t.status && statusColor.get(t.status)) || FALLBACK_BAR;
+    }
+  }
+
+  // タスクのタグの色：個別の色を付けたタグがあれば、その最初のもの。なければ最初のタグの色（タグの既定色）。タグが無ければ null
+  // a task's tag colour: the first of its tags with a colour of its own, else the first tag's (the default tag colour); null with no tags
+  private taskTagColor(t: Task): string | null {
+    if (!t.tags.length) return null;
+    const own = t.tags.find((tag) => this.plugin.settings.tagColors.some((c) => c.name === tag && !!c.color));
+    return this.tagColor(own ?? t.tags[0]);
+  }
+
+  // フォルダ（表示中フォルダからの相対）のバーの色：近いフォルダから順に、色を指定したものを探す。無ければ、すぐ上のフォルダの自動の色。直下（""）は null
+  // the bar colour for a folder (relative to the scoped folder): the nearest folder up the chain with a colour set, else the immediate folder's automatic colour; null directly in the scope ("")
+  private folderBarColor(folder: string): string | null {
+    if (!folder) return null;
+    const chain = folder.split("/");
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const set = this.plugin.settings.folderColors.find((f) => f.name === chain[i])?.color;
+      if (set) return set;
+    }
+    return hashColor(chain[chain.length - 1]);
+  }
+
+  private legendChip(parent: HTMLElement, color: string, label: string): HTMLElement {
     const chip = parent.createDiv({ cls: "ogantt-legend-chip" });
     const sw = chip.createSpan({ cls: "ogantt-legend-swatch" });
     sw.style.background = color;
     chip.createSpan({ text: label });
+    return chip;
   }
 
   // タグ/フォルダの色（手動上書きがあればそれ、無ければ名前ハッシュで自動生成）/ tag/folder color (manual override, else auto from name)
@@ -3140,10 +3192,7 @@ export class GanttView extends ItemView {
         const sw = Math.max((dayIndex(row.span.end) - dayIndex(row.span.start) + 1) * this.ppd, 6);
         const yy = i * this.rowH + BAR_PAD;
         const hh = this.rowH - BAR_PAD * 2;
-        const c =
-          this.colorBy === "assignee"
-            ? t.assignee ? hashColor(t.assignee) : FALLBACK_BAR
-            : (t.status && statusColor.get(t.status)) || FALLBACK_BAR;
+        const c = this.barColor(t, statusColor);
         const rg = this.svgEl("g", { class: "ogantt-bar-g ogantt-rollup-g", "data-path": t.path });
         rg.appendChild(this.svgEl("rect", { x: sx, y: yy, width: sw, height: hh, rx: 4, class: "ogantt-bar ogantt-rollup-bar", fill: c }));
         if (!this.hideLabels) {
@@ -3160,10 +3209,7 @@ export class GanttView extends ItemView {
       const y = i * this.rowH + BAR_PAD;
       const h = this.rowH - BAR_PAD * 2;
       const x = this.xOf(aStart);
-      const color =
-        this.colorBy === "assignee"
-          ? t.assignee ? hashColor(t.assignee) : FALLBACK_BAR
-          : (t.status && statusColor.get(t.status)) || FALLBACK_BAR;
+      const color = this.barColor(t, statusColor);
 
       const g = this.svgEl("g", { class: "ogantt-bar-g", "data-path": t.path });
       const overdue = this.markOverdue && isOverdue(t, this.plugin.settings.statuses, todayIndex()); // 期限切れの強調 / the overdue highlight
